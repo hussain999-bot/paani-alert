@@ -160,7 +160,7 @@ Open <http://localhost:3000>.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `DATABASE_URL` | empty → SQLite at `backend/data/paani.db` | Set to a Postgres URL to use Supabase Postgres, e.g. `postgresql+psycopg://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres` (use the **Session pooler** URI from Supabase → Connect). Requires `psycopg[binary]`. |
+| `DATABASE_URL` | empty → SQLite at `backend/data/paani.db` | Set to a Postgres URL to use Supabase Postgres, e.g. `postgresql+psycopg://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres` (use the **Session pooler** URI from Supabase → Connect; a plain `postgresql://` URL works too — the backend switches it to `postgresql+psycopg://` automatically). Requires `psycopg[binary]`. |
 | `CORS_ORIGINS` | `http://localhost:3000,http://127.0.0.1:3000` | Comma-separated frontend origins allowed to call the API. Add your production frontend URL. |
 | `ADMIN_PASSCODE` | `paani-admin` | Passcode for the admin dashboard (`X-Admin-Passcode` header). **Change before deploying.** |
 | `GEMINI_API_KEY` | empty | Google AI Studio key. Empty → rule-based urgency fallback. |
@@ -202,7 +202,7 @@ When you submit a report, the backend sends the compressed JPEG plus the report 
 ### 3. Supabase Postgres for the database
 
 1. In Supabase, open **Connect** and copy the **Session pooler** connection string.
-2. Set `DATABASE_URL=postgresql+psycopg://...` in `backend/.env` (replace `postgresql://` with `postgresql+psycopg://` if needed).
+2. Set `DATABASE_URL=postgresql+psycopg://...` in `backend/.env` (plain `postgresql://` is auto-converted).
 3. `psycopg[binary]` is already in `requirements.txt` (install with `.\.venv\Scripts\python.exe -m pip install -r requirements.txt` after pulling this change).
 4. Restart the backend. Tables are created automatically on startup. There is no migration tool — `init_db()` runs `CREATE TABLE IF NOT EXISTS`-style creation via SQLAlchemy.
 
@@ -231,7 +231,7 @@ A GitHub sign-in window may open the first time you push. Secrets (`backend/.env
 
 1. Create a free project at <https://supabase.com> (save the database password you choose).
 2. **Storage → New bucket**: name `report-photos`, turn **Public** on.
-3. **Connect** (top bar) → **Session pooler** → copy the URI and change `postgresql://` to `postgresql+psycopg://`. This is the production `DATABASE_URL`.
+3. **Connect** (top bar) → **Session pooler** → copy the URI. This is the production `DATABASE_URL` (plain `postgresql://` is fine — the backend adds `+psycopg` automatically).
 4. Copy the **Project URL** (`https://<project-ref>.supabase.co`) and, from **Settings → API Keys**, the secret key (`sb_secret_...`; the legacy `service_role` key also works).
 
 ### 3. Render (Python API)
