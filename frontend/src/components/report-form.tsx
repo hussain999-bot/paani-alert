@@ -27,6 +27,7 @@ import { LocationMap } from "@/components/map";
 import { assetUrl, createReport, getReport } from "@/lib/api";
 import { REPORT_TYPES, TYPE_LABEL, formatCoords } from "@/lib/format";
 import { getBrowserPosition, isInKarachi, reverseGeocode } from "@/lib/geo";
+import { preparePhotoForUpload } from "@/lib/image";
 import type { Report, ReportType } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { UrgencyBlock } from "./report-detail";
@@ -39,6 +40,8 @@ const TYPE_ICONS: Record<ReportType, typeof Droplets> = {
 };
 
 const MAX_BYTES = 6 * 1024 * 1024;
+// Vercel Functions reject request bodies over 4.5 MB before they reach the API.
+const MAX_SERVER_UPLOAD_BYTES = 4 * 1024 * 1024;
 const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 interface Errors {
@@ -172,16 +175,22 @@ export default function ReportForm() {
     }
     if (!photo || !reportType || !location) return;
 
-    const form = new FormData();
-    form.append("type", reportType);
-    form.append("description", description.trim());
-    form.append("address", address.trim());
-    form.append("lat", String(location.lat));
-    form.append("lng", String(location.lng));
-    form.append("photo", photo, photo.name || "photo.jpg");
-
     setSubmitting(true);
     try {
+      // Large phone photos are resized in the browser so the upload stays small and fast.
+      const uploadPhoto = await preparePhotoForUpload(photo);
+      if (uploadPhoto.size > MAX_SERVER_UPLOAD_BYTES) {
+        throw new Error("This photo couldn't be prepared for upload. Please choose a smaller one.");
+      }
+
+      const form = new FormData();
+      form.append("type", reportType);
+      form.append("description", description.trim());
+      form.append("address", address.trim());
+      form.append("lat", String(location.lat));
+      form.append("lng", String(location.lng));
+      form.append("photo", uploadPhoto, uploadPhoto.name || "photo.jpg");
+
       const report = await createReport(form);
       setCreated(report);
       void queryClient.invalidateQueries({ queryKey: ["reports"] });

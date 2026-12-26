@@ -1,0 +1,10 @@
+# Local-only files never needed by the Vercel Function bundle.
+.venv/
+__pycache__/
+*.pyc
+data/
+uploads/
+tests/
+seed.py
+.env
+.env.*

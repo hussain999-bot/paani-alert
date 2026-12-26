@@ -55,8 +55,14 @@ def create_report(
     db.commit()
     db.refresh(report)
 
-    # Gemini urgency runs after the response so reporting stays fast.
-    background_tasks.add_task(analyze_report_task, report.id, image_bytes)
+    if config.AI_INLINE:
+        # Serverless hosts freeze the function after the response, so rate before returning.
+        analyze_report_task(report.id, image_bytes)
+        db.expire_all()
+        db.refresh(report)
+    else:
+        # Gemini urgency runs after the response so reporting stays fast.
+        background_tasks.add_task(analyze_report_task, report.id, image_bytes)
     return report
 
 

@@ -57,24 +57,25 @@ paani-alert/
 │   │   ├── schemas.py         # Pydantic request/response models
 │   │   ├── deps.py            # X-Admin-Passcode dependency
 │   │   ├── storage.py         # image validation/compression + local/Supabase save
-│   │   ├── ai.py              # Gemini Vision call, fallback, background task
+│   │   ├── ai.py              # Gemini Vision call, fallback, background/inline task
 │   │   └── routers/
 │   │       ├── reports.py     # public report endpoints
 │   │       ├── tankers.py     # public tanker endpoints + queue helpers
 │   │       └── admin.py       # login, report statuses, tanker dispatch
+│   ├── index.py               # Vercel Functions entrypoint (exports the FastAPI app)
+│   ├── .python-version        # Python version used on Vercel (3.13)
 │   ├── tests/smoke_test.py    # end-to-end API smoke test
 │   ├── seed.py                # demo data + placeholder photos
 │   ├── requirements.txt
 │   ├── .env.example           # copy to .env
 │   ├── .env.remote.example    # copy to .env.remote (Supabase targets for live seeding)
 │   └── data/ · uploads/       # SQLite DB + local photos (git-ignored)
-└── frontend/
-    ├── src/app/               # routes: /, /report, /map, /tanker, /admin
-    ├── src/components/        # report form, map, drawer, tanker client, admin dashboard, header/footer
-    ├── src/lib/               # api client, types, formatting, geo helpers
-    ├── next.config.ts
-    └── .env.local             # NEXT_PUBLIC_API_URL
-├── render.yaml                # Render Blueprint: free Python web service for the API
+├── frontend/
+│   ├── src/app/               # routes: /, /report, /map, /tanker, /admin
+│   ├── src/components/        # report form, map, drawer, tanker client, admin dashboard, header/footer
+│   ├── src/lib/               # api client, types, formatting, geo + photo resize helpers
+│   ├── next.config.ts
+│   └── .env.local             # NEXT_PUBLIC_API_URL
 ├── start-paani.ps1            # one-command Windows launcher (API + website in separate windows)
 └── stop-paani.ps1             # frees ports 3000 and 8000
 ```
@@ -162,7 +163,9 @@ Open <http://localhost:3000>.
 | --- | --- | --- |
 | `DATABASE_URL` | empty → SQLite at `backend/data/paani.db` | Set to a Postgres URL to use Supabase Postgres, e.g. `postgresql+psycopg://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres` (use the **Session pooler** URI from Supabase → Connect; a plain `postgresql://` URL works too — the backend switches it to `postgresql+psycopg://` automatically). Requires `psycopg[binary]`. |
 | `CORS_ORIGINS` | `http://localhost:3000,http://127.0.0.1:3000` | Comma-separated frontend origins allowed to call the API. Add your production frontend URL. |
+| `CORS_ORIGIN_REGEX` | empty | Optional regex for extra allowed origins (e.g. `https://.*\.vercel\.app` for Vercel deployments). |
 | `ADMIN_PASSCODE` | `paani-admin` | Passcode for the admin dashboard (`X-Admin-Passcode` header). **Change before deploying.** |
+| `AI_INLINE` | auto: on when `VERCEL` is set, off locally | `1` rates urgency with Gemini before the POST response returns (needed on serverless, which freezes after responding); local dev uses a background task so reporting stays instant. |
 | `GEMINI_API_KEY` | empty | Google AI Studio key. Empty → rule-based urgency fallback. |
 | `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Gemini model used for vision urgency rating. |
 | `GEMINI_TIMEOUT_SECONDS` | `25` | Timeout for the Gemini request before falling back. |
@@ -208,9 +211,9 @@ When you submit a report, the backend sends the compressed JPEG plus the report 
 
 ---
 
-## Deploying Paani Alert online (free tiers)
+## Deploying Paani Alert online (free tiers, no credit card)
 
-The app splits into a static/server-rendered frontend (Vercel) and a Python API (Render). Supabase provides the production database and photo storage. In this setup the backend runs on Render's free web service, so its local disk is ephemeral — production uses Supabase Postgres and Supabase Storage so nothing is lost on deploys or restarts.
+Both halves deploy to **Vercel's free Hobby plan**: the FastAPI backend runs as a Vercel Function (Vercel's FastAPI preset) and the Next.js frontend is a normal Vercel project. Supabase provides Postgres and photo storage, so nothing depends on ephemeral server disks. (Render's free tier works too, but new Render accounts may be asked for card verification, so this guide uses Vercel for both.)
 
 ### 1. Push the code to GitHub
 
@@ -234,32 +237,41 @@ A GitHub sign-in window may open the first time you push. Secrets (`backend/.env
 3. **Connect** (top bar) → **Session pooler** → copy the URI. This is the production `DATABASE_URL` (plain `postgresql://` is fine — the backend adds `+psycopg` automatically).
 4. Copy the **Project URL** (`https://<project-ref>.supabase.co`) and, from **Settings → API Keys**, the secret key (`sb_secret_...`; the legacy `service_role` key also works).
 
-### 3. Render (Python API)
+### 3. Vercel project 1 — Python API
 
-1. Create a free account at <https://render.com>, connect GitHub, then **New → Blueprint** and pick your `paani-alert` repo.
-2. Render reads `render.yaml` and prompts for these values:
-   - `DATABASE_URL` — the Supabase session-pooler URI from step 2
-   - `ADMIN_PASSCODE` — choose a strong passcode (don't keep `paani-admin` on the public site)
-   - `GEMINI_API_KEY` — your Google AI Studio key (optional; empty uses the fallback)
-   - `SUPABASE_URL` — your project URL
-   - `SUPABASE_SERVICE_KEY` — your `sb_secret_...` key
-   - `CORS_ORIGINS` — put `http://localhost:3000` for now; update it after Vercel gives you the frontend URL
-3. Deploy. When it finishes, copy the service URL (for example `https://paani-alert-api.onrender.com`) and open `<api-url>/api/health` — it should report `"ai_enabled":true`, `"storage":"supabase"`, `"database":"postgres"`.
+1. Create a free account at <https://vercel.com> (sign in with GitHub; the Hobby plan needs no card).
+2. **Add New → Project** → import your `paani-alert` repository.
+3. Configure:
+   - **Project Name**: `paani-alert-api`
+   - **Root Directory**: `backend`
+   - **Framework Preset**: FastAPI (auto-detected from `requirements.txt`)
+   - **Environment Variables**:
+     - `DATABASE_URL` — the Supabase session-pooler URI from step 2
+     - `ADMIN_PASSCODE` — choose a strong passcode for `/admin` (don't keep `paani-admin` on the public site)
+     - `GEMINI_API_KEY` — your Google AI Studio key (optional; empty uses the fallback)
+     - `GEMINI_MODEL` — `gemini-3.5-flash-lite`
+     - `SUPABASE_URL` — your project URL
+     - `SUPABASE_SERVICE_KEY` — your `sb_secret_...` key
+     - `SUPABASE_BUCKET` — `report-photos`
+     - `CORS_ORIGINS` — `http://localhost:3000`
+     - `CORS_ORIGIN_REGEX` — `https://.*\.vercel\.app` (allows your Vercel frontend and preview URLs)
+4. Deploy, then open `https://<api-project>.vercel.app/api/health` — it should report `"ai_enabled":true`, `"storage":"supabase"`, `"database":"postgres"`.
 
-### 4. Vercel (Next.js frontend)
+How the backend adapts to Vercel: `backend/index.py` exports the FastAPI `app`; `backend/.python-version` picks Python 3.13; local data/upload folders fall back to writable `/tmp`; Gemini urgency runs **inline** before the POST response returns (`AI_INLINE` turns on automatically on Vercel, because serverless freezes background work after responding); the database pool is kept small per function instance.
 
-1. Create a free account at <https://vercel.com> and connect GitHub.
-2. **Add New → Project** → import `paani-alert`.
-3. Set **Root Directory** to `frontend`, and add an environment variable `NEXT_PUBLIC_API_URL` = your Render service URL (no trailing slash).
-4. Deploy. Copy the production URL (for example `https://paani-alert.vercel.app`).
+### 4. Vercel project 2 — Next.js frontend
 
-### 5. Connect the two
+1. **Add New → Project** → import the same `paani-alert` repository again.
+2. Configure:
+   - **Project Name**: `paani-alert`
+   - **Root Directory**: `frontend`
+   - **Framework Preset**: Next.js
+   - **Environment Variable**: `NEXT_PUBLIC_API_URL` = your API URL from step 3 (e.g. `https://paani-alert-api.vercel.app`, no trailing slash)
+3. Deploy. Open the production URL (e.g. `https://paani-alert.vercel.app`): the live map, report form, tanker queue and admin dashboard should all work against the production API.
 
-In Render → your service → **Environment**, set `CORS_ORIGINS` to your Vercel URL (comma-separate extras if needed) and save — Render redeploys automatically. Open the Vercel URL: the live map, report form, tanker queue and admin dashboard should all work against the production API.
+### 5. Seed the live demo data
 
-### 6. Seed the live demo data
-
-Copy `backend/.env.remote.example` to `backend/.env.remote` and fill in `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_SERVICE_KEY` (the same values used on Render). Then from `backend`:
+Copy `backend/.env.remote.example` to `backend/.env.remote` and fill in `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_SERVICE_KEY` (the same Supabase values used on Vercel). Then from `backend`:
 
 ```powershell
 .\.venv\Scripts\python.exe seed.py --reset --remote --env-file .env.remote
@@ -267,7 +279,7 @@ Copy `backend/.env.remote.example` to `backend/.env.remote` and fill in `DATABAS
 
 This wipes the remote reports/tankers, inserts the 10 demo reports + timeline + 6 tanker requests and uploads the demo photos to Supabase Storage. `--remote` refuses to run unless `DATABASE_URL` is PostgreSQL and Supabase storage is configured, so it cannot touch your local SQLite database. `.env.remote` is git-ignored.
 
-**Free-tier notes:** Render's free web service sleeps after ~15 minutes without traffic; the first request then takes 30–60 seconds to wake. Open the live site once a few minutes before a demo or judging so the API is awake. Vercel serves the frontend from a CDN and is fast.
+**Free-tier notes:** Vercel Hobby needs no credit card. Functions scale to zero when idle and cold-start quickly (a few seconds for Python), unlike Render's ~1 minute spin-up. Vercel Functions reject request bodies over 4.5 MB before they reach FastAPI, which is why the report form resizes large photos in the browser before upload. Hobby includes monthly allowances for function invocations/Active CPU and bandwidth — plenty for a hackathon demo.
 
 ---
 
