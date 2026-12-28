@@ -34,15 +34,10 @@ export interface ReportStats {
   fixed: number;
 }
 
-export interface TankerQueue {
+/** Public tanker queue state. Contains no personal details. */
+export interface TankerPublic {
   id: number;
   token: number;
-  name: string;
-  phone: string;
-  address: string;
-  lat: number | null;
-  lng: number | null;
-  notes: string | null;
   status: TankerStatus;
   created_at: string;
   updated_at: string;
@@ -52,6 +47,16 @@ export interface TankerQueue {
   ahead: number;
   queue_length: number;
   eta_minutes: number | null;
+}
+
+/** Full tanker request for the authenticated admin dashboard only. */
+export interface TankerQueue extends TankerPublic {
+  name: string;
+  phone: string;
+  address: string;
+  lat: number | null;
+  lng: number | null;
+  notes: string | null;
 }
 
 export interface ApiMeta {

@@ -26,10 +26,10 @@ import type { Report } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const STAT_CARDS = [
-  { key: "total", label: "Reports received", tint: "bg-[#e4f3f2] text-brand-dark", bar: "bg-brand" },
+  { key: "total", label: "Reports on record", tint: "bg-[#e4f3f2] text-brand-dark", bar: "bg-brand" },
   { key: "new", label: "Waiting for action", tint: "bg-[#fde9e5] text-[#b93a27]", bar: "bg-coral" },
   { key: "in_progress", label: "Being fixed now", tint: "bg-[#fdf1dc] text-[#9a6305]", bar: "bg-amber" },
-  { key: "fixed", label: "Problems resolved", tint: "bg-[#e2f5ec] text-[#0f7a50]", bar: "bg-leaf" },
+  { key: "fixed", label: "Marked fixed", tint: "bg-[#e2f5ec] text-[#0f7a50]", bar: "bg-leaf" },
 ] as const;
 
 const STEPS = [
@@ -41,14 +41,14 @@ const STEPS = [
   },
   {
     n: "02",
-    title: "Gemini reads the photo",
-    body: "The image is rated for urgency from 1 to 5, with a short reason — so emergency flooding rises to the top of the list.",
+    title: "AI rates the urgency",
+    body: "Gemini looks at the photo, problem type and optional note, then suggests urgency from 1 to 5 with a short reason. The rating is advisory — the response team still reviews every report.",
     icon: Sparkles,
   },
   {
     n: "03",
     title: "Follow the fix",
-    body: "Every report moves from New to In progress to Fixed on the live map, with a timestamped note at every step.",
+    body: "Every report moves from New to In progress to Fixed on the live map. The response team posts a timestamped note at each step.",
     icon: Wrench,
   },
 ];
@@ -62,19 +62,19 @@ const FEATURES = [
   },
   {
     title: "Water tanker queue",
-    body: "Request a tanker, get a token and watch your live position and estimated wait instead of calling around.",
+    body: "The second tool in the same place: request a tanker, get a token and watch your live position and estimated wait.",
     icon: Truck,
     tint: "bg-[#e8eefb] text-[#3056a8]",
   },
   {
     title: "Photos stay useful",
-    body: "Uploads are resized, compressed and stripped of location metadata before they are stored.",
+    body: "Every upload is resized and re-encoded on the server, which strips GPS and other camera metadata before storage.",
     icon: ShieldCheck,
     tint: "bg-[#e2f5ec] text-[#0f7a50]",
   },
   {
     title: "Fast on a phone",
-    body: "The map loads only when needed, photos lazy-load, and Gemini runs in the background so reporting never waits.",
+    body: "Large photos are compressed before upload, the map loads on demand, and the AI urgency rating appears automatically.",
     icon: Clock,
     tint: "bg-[#fdf1dc] text-[#9a6305]",
   },
@@ -96,7 +96,7 @@ function HeroMap({ reports, total }: { reports: Report[]; total: number }) {
               <span className="absolute inline-flex size-full animate-ping rounded-full bg-coral opacity-70" />
               <span className="relative inline-flex size-2 rounded-full bg-coral" />
             </span>
-            Live across Karachi
+            Live demo map
           </span>
           <span className="hidden items-center gap-1.5 rounded-full bg-ink/85 px-3 py-1.5 text-xs font-semibold text-white shadow-md backdrop-blur sm:inline-flex">
             {total} reports
@@ -127,7 +127,7 @@ function HeroMap({ reports, total }: { reports: Report[]; total: number }) {
         )}
 
         <div className="pointer-events-none absolute bottom-8 right-3 z-[500] hidden rounded-full bg-white/95 px-3 py-1.5 text-xs font-semibold text-brand-dark shadow-md lg:inline-flex lg:items-center lg:gap-1">
-          Open live map
+          Open the map
           <ArrowUpRight className="size-3.5" aria-hidden="true" />
         </div>
       </div>
@@ -156,7 +156,7 @@ export default function HomePage() {
               <Droplets className="size-3.5" aria-hidden="true" />
               Karachi water &amp; rain watch
               <span className="ml-0.5 rounded-full bg-brand px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
-                Live
+                Pilot demo
               </span>
             </p>
 
@@ -178,8 +178,8 @@ export default function HomePage() {
             </h1>
 
             <p className="mt-6 max-w-xl text-[1.02rem] leading-relaxed text-muted sm:text-lg">
-              Paani Alert turns a photo and a pin into a tracked civic repair. Report leaks and flooded streets, watch
-              every status change on a live map, and hold your place for a water tanker.
+              One platform with two civic tools: report leaks, flooded streets and dry taps to a tracked repair map,
+              and join the water-tanker queue from your phone.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -194,7 +194,7 @@ export default function HomePage() {
             </div>
 
             <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2.5 text-sm text-ink-soft">
-              {["No sign-up needed", "Gemini urgency rating", "Live status timeline"].map((item) => (
+              {["No sign-up needed", "AI urgency rating with a reason", "Live status timeline"].map((item) => (
                 <li key={item} className="inline-flex items-center gap-1.5">
                   <CheckCircle2 className="size-4 text-brand" aria-hidden="true" />
                   {item}
@@ -237,7 +237,19 @@ export default function HomePage() {
       </section>
 
       {/* ---------------- Stats ---------------- */}
-      <section aria-label="Live report statistics" className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <section aria-label="Pilot report statistics" className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-1 text-xs text-muted">
+          <p>
+            <strong className="font-semibold text-ink-soft">Pilot demo</strong> · seeded example reports plus live
+            submissions. Statuses are updated by the response team.
+          </p>
+          {reportsQuery.dataUpdatedAt > 0 && (
+            <p className="tabular-nums">
+              Last updated{" "}
+              {new Date(reportsQuery.dataUpdatedAt).toLocaleTimeString("en-PK", { hour: "numeric", minute: "2-digit" })}
+            </p>
+          )}
+        </div>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {STAT_CARDS.map((card) => {
             const value = stats?.[card.key];
@@ -255,12 +267,12 @@ export default function HomePage() {
                 </p>
                 <p className="mt-1 text-xs text-muted">
                   {card.key === "total"
-                    ? "Citizen reports on record"
+                    ? "Seeded examples and live citizen reports"
                     : card.key === "new"
-                      ? "Needs a crew to be assigned"
+                      ? "Waiting for the response team"
                       : card.key === "in_progress"
-                        ? "Crews working on the fix"
-                        : "Verified and closed"}
+                        ? "Response team has started work"
+                        : "Closed by the response team with a note"}
                 </p>
               </div>
             );
@@ -297,15 +309,17 @@ export default function HomePage() {
           ))}
         </div>
 
-        <div className="mt-5 flex flex-wrap items-center gap-3 rounded-2xl border border-[#cfe7e4] bg-[#eff9f8] px-5 py-4 text-sm text-ink-soft">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-bold text-brand-dark shadow-sm">
+        <div className="mt-5 flex flex-col gap-3 rounded-2xl border border-[#cfe7e4] bg-[#eff9f8] px-5 py-4 text-sm text-ink-soft sm:flex-row sm:items-start">
+          <span className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-full bg-white px-3 py-1 text-xs font-bold text-brand-dark shadow-sm">
             <Sparkles className="size-3.5" aria-hidden="true" />
-            Bonus
+            AI, explained
           </span>
-          <span>
-            Gemini reads each photo and rates urgency from <strong>1 (minor)</strong> to <strong>5 (critical)</strong>.
-            If AI is unavailable, Paani Alert falls back to a rule-based estimate — reporting never breaks.
-          </span>
+          <p className="leading-relaxed">
+            Gemini receives only the photo, problem type and optional note. It suggests urgency from{" "}
+            <strong>1 (minor)</strong> to <strong>5 (critical)</strong> with a short reason. The score is advisory, not
+            a verified emergency assessment — the response team can act on any report and closes it with a note. If
+            Gemini is unavailable, a rule-based estimate is shown instead so reporting never breaks.
+          </p>
         </div>
       </section>
 
@@ -427,10 +441,10 @@ export default function HomePage() {
                 Water tanker queue
               </span>
               <h2 className="text-balance mt-4 text-3xl font-extrabold tracking-[-0.035em] sm:text-[2.5rem] sm:leading-[1.05]">
-                Running dry? Hold your place in the queue from your phone.
+                Need a tanker? Join the queue from your phone.
               </h2>
               <p className="mt-4 text-base leading-relaxed text-white/70">
-                Send a request, get a token number instantly, and watch your live position and estimated wait — no
+                Send one request, get a token number instantly, and watch your live position and estimated wait — no
                 repeated phone calls to the tanker operator.
               </p>
               <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-white/75">

@@ -15,8 +15,8 @@ export function SiteFooter() {
         <div className="max-w-md">
           <Logo light />
           <p className="mt-5 text-sm leading-relaxed">
-            A civic companion for Karachi&apos;s water and rain. Report leaks and flooded streets, follow every fix on a
-            live map, and hold your place for a water tanker.
+            A civic companion for Karachi&apos;s water and rain. Report leaks, flooding and dry taps to a tracked repair
+            map, and join the water-tanker queue from your phone.
           </p>
           <p className="mt-4 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-white/70">
             <span className="relative flex size-2">
@@ -53,6 +53,11 @@ export function SiteFooter() {
                 </Link>
               </li>
               <li>
+                <Link href="/privacy" className="transition-colors hover:text-white">
+                  Privacy &amp; data
+                </Link>
+              </li>
+              <li>
                 <a href="https://www.openstreetmap.org/about" target="_blank" rel="noreferrer" className="transition-colors hover:text-white">
                   Map data: OpenStreetMap
                 </a>
@@ -64,7 +69,7 @@ export function SiteFooter() {
       <div className="border-t border-white/10">
         <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-5 text-xs text-white/45 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
           <p>© 2026 Paani Alert. A civic prototype for Karachi.</p>
-          <p>Demo photos are illustrative. Sample data is for demonstration.</p>
+          <p>Pilot demo: seeded reports and photos are illustrative; new submissions are stored live.</p>
         </div>
       </div>
     </footer>

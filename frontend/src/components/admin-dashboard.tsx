@@ -176,13 +176,13 @@ function AdminLogin({ onSuccess }: { onSuccess: (passcode: string) => void }) {
 
 function StatCard({ label, value, tint, icon: Icon }: { label: string; value: number | string; tint: string; icon: typeof ClipboardList }) {
   return (
-    <div className="card flex items-center gap-3.5 p-4">
-      <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl", tint)}>
-        <Icon className="size-5" aria-hidden="true" />
+    <div className="card flex items-center gap-2.5 p-3 sm:gap-3.5 sm:p-4">
+      <span className={cn("grid size-8 shrink-0 place-items-center rounded-xl sm:size-10", tint)}>
+        <Icon className="size-4 sm:size-5" aria-hidden="true" />
       </span>
       <div className="min-w-0">
-        <p className="truncate text-[11px] font-bold uppercase tracking-[0.1em] text-muted">{label}</p>
-        <p className="text-2xl font-extrabold leading-tight tracking-tight text-ink">{value}</p>
+        <p className="text-[10px] font-bold uppercase leading-tight tracking-[0.06em] text-muted sm:text-[11px] sm:tracking-[0.1em]">{label}</p>
+        <p className="mt-0.5 text-xl font-extrabold leading-tight tracking-tight text-ink sm:text-2xl">{value}</p>
       </div>
     </div>
   );

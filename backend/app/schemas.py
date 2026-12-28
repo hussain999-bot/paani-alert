@@ -95,6 +95,22 @@ class TankerCreate(BaseModel):
         return digits
 
 
+class TankerPublicOut(ORMModel):
+    """Everything a public status page may show. No name, phone, address, notes or coordinates."""
+
+    id: int
+    token: int
+    status: TankerStatus
+    created_at: UTCDateTime
+    updated_at: UTCDateTime
+    dispatched_at: UTCDateTime | None
+    delivered_at: UTCDateTime | None
+    position: int | None = None
+    ahead: int = 0
+    queue_length: int = 0
+    eta_minutes: int | None = None
+
+
 class TankerOut(ORMModel):
     id: int
     token: int
@@ -145,6 +161,7 @@ __all__ = [
     "TankerAdvance",
     "TankerCreate",
     "TankerOut",
+    "TankerPublicOut",
     "TankerQueueOut",
     "ReportOut",
     "ReportStats",

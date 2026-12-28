@@ -15,6 +15,7 @@ import {
   MapPin,
   RefreshCw,
   ShowerHead,
+  ShieldCheck,
   Sparkles,
   Trash2,
   TriangleAlert,
@@ -307,7 +308,8 @@ export default function ReportForm() {
           Spotted a water problem? Tell us in three quick steps.
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-muted sm:text-base">
-          A photo and a pin are all we need. Gemini will rate how urgent it looks so crews can prioritise.
+          A photo and a pin are all we need. Your photo and pin will appear publicly on the map, and Gemini will
+          suggest an urgency rating (1–5) as a prioritisation aid.
         </p>
       </div>
 
@@ -335,6 +337,18 @@ export default function ReportForm() {
                 <h2 className="text-lg font-extrabold tracking-tight text-ink">Add a photo</h2>
                 <p className="mt-0.5 text-sm text-muted">Show the leak, the flooded street or the overflowing water.</p>
               </div>
+            </div>
+
+            <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-[#f3e2bf] bg-[#fffaf0] px-3.5 py-3 text-xs leading-relaxed text-ink-soft">
+              <ShieldCheck className="mt-0.5 size-4 shrink-0 text-[#9a6305]" aria-hidden="true" />
+              <span>
+                <strong className="font-bold text-ink">Your photo and pin are published on the public map.</strong> GPS
+                metadata is stripped on upload, and no account is needed. Please don&apos;t upload private or sensitive
+                images.{" "}
+                <Link href="/privacy" className="font-semibold text-brand-dark underline underline-offset-2 hover:text-brand">
+                  How data is handled
+                </Link>
+              </span>
             </div>
 
             <div className="mt-5">
@@ -373,7 +387,7 @@ export default function ReportForm() {
                   </div>
                   <p className="mt-2 flex items-center gap-1.5 text-xs text-muted">
                     <Sparkles className="size-3.5 text-brand" aria-hidden="true" />
-                    Gemini will read this photo and rate how urgent it looks. Location data is stripped on upload.
+                    Photo ready. Location metadata is stripped on upload.
                   </p>
                 </div>
               ) : (
@@ -590,7 +604,7 @@ export default function ReportForm() {
               )}
             </button>
             <p className="text-xs leading-relaxed text-muted sm:max-w-xs">
-              No account needed. Your photo and pin are shared publicly on the live map to help crews respond.
+              No account needed. By submitting, you confirm this photo and pin can be shown publicly on the map.
             </p>
           </div>
         </form>
@@ -622,9 +636,9 @@ export default function ReportForm() {
             <h2 className="text-xs font-bold uppercase tracking-[0.14em] text-muted">What happens next</h2>
             <ol className="mt-4 space-y-3.5 text-sm">
               {[
-                { status: "New", body: "Your report appears on the live map and Gemini rates its urgency.", color: "bg-coral" },
-                { status: "In progress", body: "The response team assigns a crew and adds a note.", color: "bg-amber" },
-                { status: "Fixed", body: "The issue is resolved and the timeline is closed.", color: "bg-leaf" },
+                { status: "New", body: "Your report appears publicly on the map and Gemini adds an advisory urgency rating with a reason.", color: "bg-coral" },
+                { status: "In progress", body: "The response team adds a note and marks work underway in the admin dashboard.", color: "bg-amber" },
+                { status: "Fixed", body: "The response team closes the report as Fixed once the work is done, with a note on the timeline.", color: "bg-leaf" },
               ].map((step, index) => (
                 <li key={step.status} className="flex gap-3">
                   <span className="relative flex flex-col items-center">

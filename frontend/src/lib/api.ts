@@ -1,4 +1,4 @@
-import type { ApiMeta, Report, ReportStats, TankerQueue } from "./types";
+import type { ApiMeta, Report, ReportStats, TankerPublic, TankerQueue } from "./types";
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/+$/, "");
 
@@ -97,11 +97,11 @@ export function createTankerRequest(payload: {
   lat?: number | null;
   lng?: number | null;
 }) {
-  return apiFetch<TankerQueue>("/api/tankers", { method: "POST", body: JSON.stringify(payload) });
+  return apiFetch<TankerPublic>("/api/tankers", { method: "POST", body: JSON.stringify(payload) });
 }
 
 export const getTanker = (id: number, signal?: AbortSignal) =>
-  apiFetch<TankerQueue>(`/api/tankers/${id}`, { signal });
+  apiFetch<TankerPublic>(`/api/tankers/${id}`, { signal });
 
 /* ------------------------------- Admin API ------------------------------ */
 

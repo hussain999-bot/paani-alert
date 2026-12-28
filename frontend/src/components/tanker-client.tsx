@@ -11,8 +11,6 @@ import {
   Link2,
   LoaderCircle,
   LocateFixed,
-  MapPin,
-  Phone,
   RefreshCw,
   Share2,
   Timer,
@@ -28,7 +26,7 @@ import { TankerStatusPill } from "@/components/report-badges";
 import { ApiError, createTankerRequest, getMeta, getTanker } from "@/lib/api";
 import { TANKER_STATUS_LABEL, formatCoords, formatDateTime, formatMinutes } from "@/lib/format";
 import { getBrowserPosition, isInKarachi, reverseGeocode } from "@/lib/geo";
-import type { TankerQueue } from "@/lib/types";
+import type { TankerPublic } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const STORAGE_KEY = "paani_tanker_id";
@@ -39,14 +37,14 @@ const STEPS: { key: "requested" | "dispatched" | "delivered"; label: string; blu
   { key: "delivered", label: "Delivered", blurb: "Water received" },
 ];
 
-function stepState(data: TankerQueue): ("done" | "current" | "todo")[] {
+function stepState(data: TankerPublic): ("done" | "current" | "todo")[] {
   if (data.status === "queued") return ["done", "todo", "todo"];
   if (data.status === "dispatched") return ["done", "done", "todo"];
   if (data.status === "delivered") return ["done", "done", "done"];
   return ["done", "todo", "todo"];
 }
 
-function QueueStepper({ data }: { data: TankerQueue }) {
+function QueueStepper({ data }: { data: TankerPublic }) {
   const states = stepState(data);
   return (
     <ol className="mt-6 grid grid-cols-3 gap-2">
@@ -108,7 +106,7 @@ function TankerStatusView({
   onRefresh,
   onReset,
 }: {
-  data: TankerQueue;
+  data: TankerPublic;
   id: number;
   isFetching: boolean;
   onRefresh: () => void;
@@ -134,9 +132,9 @@ function TankerStatusView({
         ? "Stay nearby — your tanker is at the front of the queue."
         : `${data.ahead} ${data.ahead === 1 ? "request" : "requests"} ahead of you. This page updates automatically.`
       : data.status === "dispatched"
-        ? `A tanker has been dispatched to ${data.address}.`
+        ? "A tanker has been dispatched to your delivery address."
         : data.status === "delivered"
-          ? `Water was delivered to ${data.address}. Thanks for using Paani Alert.`
+          ? "Water was delivered to your delivery address. Thanks for using Paani Alert."
           : "Contact your local tanker operator if you still need water, or send a new request.";
 
   const copyLink = async () => {
@@ -262,42 +260,20 @@ function TankerStatusView({
             </div>
           </div>
 
-          {/* Details card */}
+          {/* Request summary — intentionally no personal details on this public page */}
           <aside className="rounded-2xl border border-line bg-mist/50 p-5">
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted">Request details</p>
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted">Request summary</p>
             <dl className="mt-4 space-y-3.5 text-sm">
               <div>
-                <dt className="text-xs text-muted">Requested by</dt>
-                <dd className="mt-0.5 flex items-center gap-1.5 font-semibold text-ink">
-                  <UserRound className="size-3.5 text-brand" aria-hidden="true" />
-                  {data.name}
+                <dt className="text-xs text-muted">Request</dt>
+                <dd className="mt-0.5 font-semibold text-ink">
+                  #{data.id} · Token #{data.token}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-muted">Delivery address</dt>
-                <dd className="mt-0.5 flex items-start gap-1.5 font-semibold text-ink">
-                  <MapPin className="mt-0.5 size-3.5 shrink-0 text-brand" aria-hidden="true" />
-                  <span>
-                    {data.address}
-                    {data.lat != null && data.lng != null && (
-                      <span className="mt-0.5 block text-xs font-normal text-muted">{formatCoords(data.lat, data.lng)}</span>
-                    )}
-                  </span>
-                </dd>
+                <dt className="text-xs text-muted">Requested</dt>
+                <dd className="mt-0.5 font-semibold text-ink">{formatDateTime(data.created_at)}</dd>
               </div>
-              <div>
-                <dt className="text-xs text-muted">Phone</dt>
-                <dd className="mt-0.5 flex items-center gap-1.5 font-semibold text-ink">
-                  <Phone className="size-3.5 text-brand" aria-hidden="true" />
-                  {data.phone}
-                </dd>
-              </div>
-              {data.notes && (
-                <div>
-                  <dt className="text-xs text-muted">Notes</dt>
-                  <dd className="mt-0.5 leading-relaxed text-ink-soft">{data.notes}</dd>
-                </div>
-              )}
               <div className="border-t border-line pt-3.5">
                 <dt className="text-xs text-muted">Last updated</dt>
                 <dd className="mt-0.5 flex items-center gap-1.5 text-xs font-medium text-ink-soft">
@@ -309,7 +285,11 @@ function TankerStatusView({
                 </dd>
               </div>
             </dl>
-            <button type="button" className="btn btn-ghost btn-sm mt-5 w-full" onClick={onReset}>
+            <p className="mt-4 rounded-xl border border-line bg-white/70 px-3 py-2 text-[11px] leading-relaxed text-muted">
+              Your name, phone, address and notes are shared only with the dispatch team — they are not shown on this
+              public status page.
+            </p>
+            <button type="button" className="btn btn-ghost btn-sm mt-4 w-full" onClick={onReset}>
               <Share2 className="size-3.5" aria-hidden="true" />
               Start a new request
             </button>

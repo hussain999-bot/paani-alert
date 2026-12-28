@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from .. import config
 from ..database import get_db
 from ..models import TankerRequest
-from ..schemas import TankerCreate, TankerQueueOut
+from ..schemas import TankerCreate, TankerPublicOut, TankerQueueOut
 
 router = APIRouter(prefix="/api/tankers", tags=["tankers"])
 
@@ -23,18 +23,30 @@ def queued_ids(db: Session) -> list[int]:
     )
 
 
-def with_queue(tanker: TankerRequest, queued: list[int]) -> TankerQueueOut:
-    out = TankerQueueOut.model_validate(tanker)
+def _fill_queue(out: TankerQueueOut | TankerPublicOut, tanker: TankerRequest, queued: list[int]) -> None:
     out.queue_length = len(queued)
     if tanker.status == "queued" and tanker.id in queued:
         out.position = queued.index(tanker.id) + 1
         out.ahead = out.position - 1
         out.eta_minutes = (out.ahead + 1) * config.AVG_MINUTES_PER_TANKER
+
+
+def with_queue(tanker: TankerRequest, queued: list[int]) -> TankerQueueOut:
+    """Full tanker record (including contact details) for authenticated admin routes."""
+    out = TankerQueueOut.model_validate(tanker)
+    _fill_queue(out, tanker, queued)
     return out
 
 
-@router.post("", response_model=TankerQueueOut, status_code=201)
-def create_tanker_request(payload: TankerCreate, db: Session = Depends(get_db)) -> TankerQueueOut:
+def with_public_queue(tanker: TankerRequest, queued: list[int]) -> TankerPublicOut:
+    """Safe public view: queue state and timestamps only, never personal details."""
+    out = TankerPublicOut.model_validate(tanker)
+    _fill_queue(out, tanker, queued)
+    return out
+
+
+@router.post("", response_model=TankerPublicOut, status_code=201)
+def create_tanker_request(payload: TankerCreate, db: Session = Depends(get_db)) -> TankerPublicOut:
     tanker: TankerRequest | None = None
     for _ in range(5):
         next_token = (db.scalar(select(func.max(TankerRequest.token))) or 0) + 1
@@ -58,12 +70,12 @@ def create_tanker_request(payload: TankerCreate, db: Session = Depends(get_db)) 
     if tanker is None:
         raise HTTPException(status_code=503, detail="Could not assign a token right now. Please try again.")
     db.refresh(tanker)
-    return with_queue(tanker, queued_ids(db))
+    return with_public_queue(tanker, queued_ids(db))
 
 
-@router.get("/{tanker_id}", response_model=TankerQueueOut)
-def get_tanker_request(tanker_id: int, db: Session = Depends(get_db)) -> TankerQueueOut:
+@router.get("/{tanker_id}", response_model=TankerPublicOut)
+def get_tanker_request(tanker_id: int, db: Session = Depends(get_db)) -> TankerPublicOut:
     tanker = db.get(TankerRequest, tanker_id)
     if tanker is None:
         raise HTTPException(status_code=404, detail="Tanker request not found")
-    return with_queue(tanker, queued_ids(db))
+    return with_public_queue(tanker, queued_ids(db))

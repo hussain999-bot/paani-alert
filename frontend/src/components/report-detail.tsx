@@ -13,13 +13,13 @@ export function UrgencyBlock({ report }: { report: Report }) {
   const pending = report.urgency_score == null;
   const source =
     report.ai_status === "done"
-      ? "Rated by Gemini from the photo"
+      ? "Rated by Gemini from the photo, problem type and optional note"
       : report.ai_status === "fallback"
-        ? "Gemini unavailable — automatic estimate from the report type"
-        : "Gemini is reading the photo";
+        ? "Rule-based estimate — Gemini was unavailable for this photo"
+        : "Gemini is reading the photo and report details";
 
   return (
-    <div className="rounded-2xl border border-line bg-mist/60 p-4">
+    <div className="rounded-2xl border border-line bg-mist/60 p-4" aria-live="polite">
       <div className="flex items-center justify-between gap-3">
         <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.12em] text-muted">
           <Sparkles className="size-3.5 text-brand" aria-hidden="true" />
@@ -62,6 +62,10 @@ export function UrgencyBlock({ report }: { report: Report }) {
             <p className="mt-3 text-sm leading-relaxed text-ink-soft">&ldquo;{report.urgency_reason}&rdquo;</p>
           )}
           <p className="mt-2 text-xs text-muted">{source}</p>
+          <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
+            AI estimate only — not a verified emergency assessment. The response team sets the status and adds timeline
+            notes.
+          </p>
         </>
       )}
     </div>
@@ -118,7 +122,10 @@ export function ReportDetailPanel({ report }: { report: Report }) {
         <UrgencyBlock report={report} />
 
         <div>
-          <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-muted">Fix timeline</h3>
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-muted">Fix timeline</h3>
+            <span className="text-[11px] text-muted">Posted by the response team</span>
+          </div>
           <ol className="mt-4 space-y-0">
             {report.updates.map((update, index) => {
               const isLast = index === report.updates.length - 1;

@@ -91,6 +91,7 @@ def main() -> None:
         assert t1.status_code == 201, t1.text
         t1 = t1.json()
         assert (t1["token"], t1["position"], t1["eta_minutes"]) == (1, 1, 25), t1
+        assert not ({"name", "phone", "address", "notes", "lat", "lng"} & set(t1)), t1
         payload["name"] = "Second User"
         t2 = client.post("/api/tankers", json=payload).json()
         assert (t2["token"], t2["position"], t2["eta_minutes"]) == (2, 2, 50), t2
@@ -117,13 +118,14 @@ def main() -> None:
 
         # --- Tanker admin flow + queue recalculation ---
         listed = client.get("/api/admin/tankers", headers=headers).json()
-        assert len(listed) == 2
+        assert len(listed) == 2 and listed[0]["phone"] == "03001234567", listed
         dispatched = client.patch(f"/api/admin/tankers/{t1['id']}/status", json={"status": "dispatched"}, headers=headers)
         assert dispatched.status_code == 200
         dispatched = dispatched.json()
         assert dispatched["status"] == "dispatched" and dispatched["position"] is None and dispatched["dispatched_at"]
         second = client.get(f"/api/tankers/{t2['id']}").json()
         assert (second["position"], second["eta_minutes"], second["queue_length"]) == (1, 25, 1), second
+        assert "phone" not in second and "address" not in second and "name" not in second, second
         delivered = client.patch(f"/api/admin/tankers/{t1['id']}/status", json={"status": "delivered"}, headers=headers)
         assert delivered.status_code == 200 and delivered.json()["delivered_at"]
         conflict = client.patch(f"/api/admin/tankers/{t1['id']}/status", json={"status": "cancelled"}, headers=headers)
